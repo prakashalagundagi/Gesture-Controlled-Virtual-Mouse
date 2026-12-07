@@ -1,253 +1,315 @@
-import pyttsx3
-import speech_recognition as sr
-from datetime import date
+import os
+import re
 import time
 import webbrowser
-import datetime
-from pynput.keyboard import Key, Controller
+from datetime import datetime
+from html import escape
+from pathlib import Path
+from queue import Empty, Queue
+from threading import Event, Thread
+from urllib.parse import urlencode
+
 import pyautogui
-import sys
-import os
-from os import listdir
-from os.path import isfile, join
-import smtplib
-import wikipedia
-import Gesture_Controller
-#import Gesture_Controller_Gloved as Gesture_Controller
+import pyttsx3
+import speech_recognition as sr
+
 import app
-from threading import Thread
+import Gesture_Controller
 
 
-# -------------Object Initialization---------------
-today = date.today()
-r = sr.Recognizer()
-keyboard = Controller()
-engine = pyttsx3.init('sapi5')
-engine = pyttsx3.init()
-voices = engine.getProperty('voices')
-engine.setProperty('voice', voices[0].id)
+class Proton:
+    def __init__(self):
+        self.awake = True
+        self.waiting_for_place = False
+        self.stop_event = Event()
+        self.inbox = Queue()
+        self.speaking = Event()
+        self.gesture_thread = None
+        self.stop_gesture_requested = False
 
-# ----------------Variables------------------------
-file_exp_status = False
-files =[]
-path = ''
-is_awake = True  #Bot status
-
-# ------------------Functions----------------------
-def reply(audio):
-    app.ChatBot.addAppMsg(audio)
-
-    print(audio)
-    engine.say(audio)
-    engine.runAndWait()
-
-
-def wish():
-    hour = int(datetime.datetime.now().hour)
-
-    if hour>=0 and hour<12:
-        reply("Good Morning!")
-    elif hour>=12 and hour<18:
-        reply("Good Afternoon!")   
-    else:
-        reply("Good Evening!")  
-        
-    reply("I am Proton, how may I help you?")
-
-# Set Microphone parameters
-with sr.Microphone() as source:
-        r.energy_threshold = 500 
-        r.dynamic_energy_threshold = False
-
-# Audio to String
-def record_audio():
-    with sr.Microphone() as source:
-        r.pause_threshold = 0.8
-        voice_data = ''
-        audio = r.listen(source, phrase_time_limit=5)
+        self.root = Path("C:/")
+        self.folder = self.root
+        self.entries = None
 
         try:
-            voice_data = r.recognize_google(audio)
-        except sr.RequestError:
-            reply('Sorry my Service is down. Plz check your Internet connection')
-        except sr.UnknownValueError:
-            print('cant recognize')
-            pass
-        return voice_data.lower()
+            self.engine = pyttsx3.init()
+        except Exception as error:
+            print(f"Speech output unavailable: {error}")
+            self.engine = None
 
+    def reply(self, message):
+        print(f"Proton: {message}")
+        app.ChatBot.addAppMsg(escape(message))
+        if self.engine is None:
+            return
 
-# Executes Commands (input: string)
-def respond(voice_data):
-    global file_exp_status, files, is_awake, path
-    print(voice_data)
-    voice_data.replace('proton','')
-    app.eel.addUserMsg(voice_data)
-
-    if is_awake==False:
-        if 'wake up' in voice_data:
-            is_awake = True
-            wish()
-
-    # STATIC CONTROLS
-    elif 'hello' in voice_data:
-        wish()
-
-    elif 'what is your name' in voice_data:
-        reply('My name is Proton!')
-
-    elif 'date' in voice_data:
-        reply(today.strftime("%B %d, %Y"))
-
-    elif 'time' in voice_data:
-        reply(str(datetime.datetime.now()).split(" ")[1].split('.')[0])
-
-    elif 'search' in voice_data:
-        reply('Searching for ' + voice_data.split('search')[1])
-        url = 'https://google.com/search?q=' + voice_data.split('search')[1]
+        self.speaking.set()
         try:
-            webbrowser.get().open(url)
-            reply('This is what I found Sir')
-        except:
-            reply('Please check your Internet')
+            self.engine.say(message)
+            self.engine.runAndWait()
+        except Exception as error:
+            print(f"Speech output unavailable: {error}")
+            self.engine = None
+        finally:
+            self.speaking.clear()
 
-    elif 'location' in voice_data:
-        reply('Which place are you looking for ?')
-        temp_audio = record_audio()
-        app.eel.addUserMsg(temp_audio)
-        reply('Locating...')
-        url = 'https://google.nl/maps/place/' + temp_audio + '/&amp;'
+    def wish(self):
+        hour = datetime.now().hour
+        period = "morning" if hour < 12 else "afternoon" if hour < 18 else "evening"
+        self.reply(f"Good {period}! I am Proton. How may I help you?")
+
+    def listen(self):
+        recognizer = sr.Recognizer()
+        recognizer.pause_threshold = 0.7
+        recognizer.operation_timeout = 5
+        service_down = False
+
         try:
-            webbrowser.get().open(url)
-            reply('This is what I found Sir')
-        except:
-            reply('Please check your Internet')
+            with sr.Microphone() as source:
+                recognizer.adjust_for_ambient_noise(source, duration=0.5)
 
-    elif ('bye' in voice_data) or ('by' in voice_data):
-        reply("Good bye Sir! Have a nice day.")
-        is_awake = False
+                while not self.stop_event.is_set():
+                    if self.speaking.is_set():
+                        self.stop_event.wait(0.1)
+                        continue
 
-    elif ('exit' in voice_data) or ('terminate' in voice_data):
-        if Gesture_Controller.GestureController.gc_mode:
-            Gesture_Controller.GestureController.gc_mode = 0
-        app.ChatBot.close()
-        #sys.exit() always raises SystemExit, Handle it in main loop
-        sys.exit()
-        
-    
-    # DYNAMIC CONTROLS
-    elif 'launch gesture recognition' in voice_data:
-        if Gesture_Controller.GestureController.gc_mode:
-            reply('Gesture recognition is already active')
-        else:
-            gc = Gesture_Controller.GestureController()
-            t = Thread(target = gc.start)
-            t.start()
-            reply('Launched Successfully')
+                    try:
+                        audio = recognizer.listen(
+                            source, timeout=0.7, phrase_time_limit=5
+                        )
+                        if self.speaking.is_set():
+                            continue
 
-    elif ('stop gesture recognition' in voice_data) or ('top gesture recognition' in voice_data):
-        if Gesture_Controller.GestureController.gc_mode:
-            Gesture_Controller.GestureController.gc_mode = 0
-            reply('Gesture recognition stopped')
-        else:
-            reply('Gesture recognition is already inactive')
-        
-    elif 'copy' in voice_data:
-        with keyboard.pressed(Key.ctrl):
-            keyboard.press('c')
-            keyboard.release('c')
-        reply('Copied')
-          
-    elif 'page' in voice_data or 'pest'  in voice_data or 'paste' in voice_data:
-        with keyboard.pressed(Key.ctrl):
-            keyboard.press('v')
-            keyboard.release('v')
-        reply('Pasted')
-        
-    # File Navigation (Default Folder set to C://)
-    elif 'list' in voice_data:
-        counter = 0
-        path = 'C://'
-        files = listdir(path)
-        filestr = ""
-        for f in files:
-            counter+=1
-            print(str(counter) + ':  ' + f)
-            filestr += str(counter) + ':  ' + f + '<br>'
-        file_exp_status = True
-        reply('These are the files in your root directory')
-        app.ChatBot.addAppMsg(filestr)
-        
-    elif file_exp_status == True:
-        counter = 0   
-        if 'open' in voice_data:
-            if isfile(join(path,files[int(voice_data.split(' ')[-1])-1])):
-                os.startfile(path + files[int(voice_data.split(' ')[-1])-1])
-                file_exp_status = False
+                        text = recognizer.recognize_google(audio)
+                        service_down = False
+                        if text.strip():
+                            self.inbox.put(("voice", text))
+
+                    except (sr.WaitTimeoutError, sr.UnknownValueError):
+                        continue
+                    except sr.RequestError as error:
+                        print(f"Voice recognition unavailable: {error}")
+                        if not service_down:
+                            self.inbox.put((
+                                "notice",
+                                "Voice recognition is unavailable. You can type a command.",
+                            ))
+                        service_down = True
+                        self.stop_event.wait(2)
+
+        except (OSError, AttributeError, ImportError) as error:
+            print(f"Microphone unavailable: {error}")
+            self.inbox.put((
+                "notice",
+                "Microphone unavailable. You can type commands in the chat.",
+            ))
+
+    def show_folder(self, folder):
+        try:
+            entries = sorted(folder.iterdir(), key=lambda item: item.name.casefold())
+        except OSError as error:
+            print(f"Cannot list {folder}: {error}")
+            self.reply("I could not read that folder.")
+            return
+
+        # Keep the previous listing usable if opening a folder fails.
+        self.folder = folder
+        self.entries = entries
+        self.reply(f"Showing {folder}")
+        listing = "<br>".join(
+            f"{number}. {escape(item.name)}"
+            for number, item in enumerate(entries, start=1)
+        )
+        app.ChatBot.addAppMsg(listing or "This folder is empty.")
+
+    def open_entry(self, number):
+        if self.entries is None:
+            self.reply("Use 'list files' first.")
+            return
+        if not 1 <= number <= len(self.entries):
+            self.reply("Choose a number from the displayed list.")
+            return
+
+        item = self.entries[number - 1]
+        try:
+            if item.is_dir():
+                self.show_folder(item)
+            elif item.is_file():
+                os.startfile(str(item))
+                self.reply(f"Opened {item.name}.")
             else:
+                self.reply("That item is no longer available.")
+        except OSError as error:
+            print(f"Cannot open {item}: {error}")
+            self.reply("Windows could not open that item.")
+
+    def launch_gestures(self):
+        if self.gesture_thread and self.gesture_thread.is_alive():
+            self.reply("Gesture recognition is already running.")
+            return
+
+        self.stop_gesture_requested = False
+
+        def run():
+            try:
+                Gesture_Controller.GestureController().start()
+            except Exception as error:
+                print(f"Gesture controller: {error}")
+                self.inbox.put((
+                    "notice",
+                    "Gesture recognition could not run. Check the camera and terminal.",
+                ))
+
+        self.gesture_thread = Thread(target=run, daemon=True)
+        self.gesture_thread.start()
+        self.reply("Starting gesture recognition.")
+
+    def stop_gestures(self):
+        self.stop_gesture_requested = True
+        Gesture_Controller.GestureController.gc_mode = 0
+
+    def open_web(self, base, params):
+        try:
+            opened = webbrowser.open(f"{base}?{urlencode(params)}")
+        except (OSError, webbrowser.Error) as error:
+            print(f"Browser error: {error}")
+            opened = False
+        self.reply("Opened in your browser." if opened else "Could not open the browser.")
+
+    def respond(self, raw, source):
+        if not isinstance(raw, str) or not raw.strip():
+            return
+
+        # Only spoken commands need the wake word. A location follow-up
+        # accepts the place name from either the microphone or the chat.
+        wake = re.match(r"^\s*(?:hey\s+)?proton\b[\s,:-]*", raw, re.I)
+        if source == "voice" and not wake and not self.waiting_for_place:
+            return
+
+        text = (raw[wake.end():] if wake else raw).strip()
+        command = " ".join(text.casefold().rstrip(".?!").split())
+        app.eel.addUserMsg(escape(raw))
+
+        if command in {"exit", "terminate", "quit"}:
+            self.stop_event.set()
+            self.stop_gestures()
+            self.reply("Goodbye!")
+            return
+
+        if not self.awake:
+            if command == "wake up":
+                self.awake = True
+                self.wish()
+            return
+
+        if command in {"bye", "goodbye", "go to sleep"}:
+            self.waiting_for_place = False
+            self.awake = False
+            self.reply("Going to sleep. Say 'Proton, wake up' to resume.")
+        elif self.waiting_for_place:
+            self.waiting_for_place = False
+            if command == "cancel" or not text:
+                self.reply("Location search cancelled.")
+            else:
+                self.open_web(
+                    "https://www.google.com/maps/search/", {"api": 1, "query": text}
+                )
+        elif command in {"", "hello", "hi", "wake up"}:
+            self.wish()
+        elif command in {"what is your name", "what's your name", "your name"}:
+            self.reply("My name is Proton.")
+        elif command in {"date", "today's date", "what is the date", "what is today's date"}:
+            self.reply(datetime.now().strftime("%B %d, %Y"))
+        elif command in {"time", "what time is it", "what is the time"}:
+            self.reply(datetime.now().strftime("%I:%M %p").lstrip("0"))
+        elif re.match(r"^search\b", command):
+            query = re.sub(r"^search\b(?:\s+for\b)?", "", text, count=1, flags=re.I)
+            query = query.strip()
+            if query:
+                self.open_web("https://www.google.com/search", {"q": query})
+            else:
+                self.reply("What should I search for? Try 'search for BMSCE'.")
+        elif re.match(r"^location\b", command):
+            place = re.sub(r"^location\b(?:\s+of\b)?", "", text, count=1, flags=re.I)
+            place = place.strip()
+            if place:
+                self.open_web(
+                    "https://www.google.com/maps/search/", {"api": 1, "query": place}
+                )
+            else:
+                self.waiting_for_place = True
+                self.reply("Which place are you looking for?")
+        elif command in {"launch gesture recognition", "start gesture recognition"}:
+            self.launch_gestures()
+        elif command in {"stop gesture recognition", "top gesture recognition"}:
+            if self.gesture_thread and self.gesture_thread.is_alive():
+                self.stop_gestures()
+                self.reply("Stopping gesture recognition.")
+            else:
+                self.reply("Gesture recognition is already stopped.")
+        elif command in {"copy", "paste", "pest"}:
+            copy = command == "copy"
+            pyautogui.hotkey("ctrl", "c" if copy else "v")
+            self.reply("Copied." if copy else "Pasted.")
+        elif command in {"list", "list files", "list folders"}:
+            self.show_folder(self.root)
+        elif command == "back":
+            if self.entries is None:
+                self.reply("Use 'list files' first.")
+            elif self.folder == self.root:
+                self.reply("You are already at the root directory.")
+            else:
+                self.show_folder(self.folder.parent)
+        elif re.fullmatch(r"open\s+\d+", command):
+            self.open_entry(int(command.split()[-1]))
+        elif command == "open" or command.startswith("open "):
+            self.reply("Use the item number, for example 'open 2'.")
+        else:
+            self.reply("Try 'time', 'search for BMSCE', 'list files', or 'start gesture recognition'.")
+
+    def run(self):
+        ui_thread = Thread(target=app.ChatBot.start, daemon=True)
+        ui_thread.start()
+
+        while not app.ChatBot.started:
+            if not ui_thread.is_alive():
+                print("The chat window could not start. Check the app.py output.")
+                return
+            time.sleep(0.1)
+
+        try:
+            self.wish()
+            Thread(target=self.listen, daemon=True).start()
+
+            while not self.stop_event.is_set() and ui_thread.is_alive():
+                # The camera worker may still be starting when Stop arrives.
+                if self.stop_gesture_requested:
+                    Gesture_Controller.GestureController.gc_mode = 0
+
+                if app.ChatBot.isUserInput():
+                    self.respond(app.ChatBot.popUserInput(), "typed")
+                    continue
+
                 try:
-                    path = path + files[int(voice_data.split(' ')[-1])-1] + '//'
-                    files = listdir(path)
-                    filestr = ""
-                    for f in files:
-                        counter+=1
-                        filestr += str(counter) + ':  ' + f + '<br>'
-                        print(str(counter) + ':  ' + f)
-                    reply('Opened Successfully')
-                    app.ChatBot.addAppMsg(filestr)
-                    
-                except:
-                    reply('You do not have permission to access this folder')
-                                    
-        if 'back' in voice_data:
-            filestr = ""
-            if path == 'C://':
-                reply('Sorry, this is the root directory')
-            else:
-                a = path.split('//')[:-2]
-                path = '//'.join(a)
-                path += '//'
-                files = listdir(path)
-                for f in files:
-                    counter+=1
-                    filestr += str(counter) + ':  ' + f + '<br>'
-                    print(str(counter) + ':  ' + f)
-                reply('ok')
-                app.ChatBot.addAppMsg(filestr)
-                   
-    else: 
-        reply('I am not functioned to do this !')
+                    source, message = self.inbox.get(timeout=0.1)
+                except Empty:
+                    continue
 
-# ------------------Driver Code--------------------
+                if source == "notice":
+                    app.ChatBot.addAppMsg(escape(message))
+                else:
+                    self.respond(message, source)
 
-t1 = Thread(target = app.ChatBot.start)
-t1.start()
-
-# Lock main thread until Chatbot has started
-while not app.ChatBot.started:
-    time.sleep(0.5)
-
-wish()
-voice_data = None
-while True:
-    if app.ChatBot.isUserInput():
-        #take input from GUI
-        voice_data = app.ChatBot.popUserInput()
-    else:
-        #take input from Voice
-        voice_data = record_audio()
-
-    #process voice_data
-    if 'proton' in voice_data:
-        try:
-            #Handle sys.exit()
-            respond(voice_data)
-        except SystemExit:
-            reply("Exit Successfull")
-            break
-        except:
-            #some other exception got raised
-            print("EXCEPTION raised while closing.") 
-            break
-        
+        except (KeyboardInterrupt, pyautogui.FailSafeException):
+            print("Proton stopped.")
+        finally:
+            self.stop_event.set()
+            self.stop_gestures()
+            if self.gesture_thread:
+                self.gesture_thread.join(timeout=2)
+            if ui_thread.is_alive():
+                app.ChatBot.close()
 
 
+if __name__ == "__main__":
+    Proton().run()
