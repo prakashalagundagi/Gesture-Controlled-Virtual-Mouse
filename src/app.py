@@ -1,56 +1,76 @@
+from pathlib import Path
+from queue import Empty, Queue
+
 import eel
-import os
-from queue import Queue
+
 
 class ChatBot:
-
     started = False
     userinputQueue = Queue()
 
+    @staticmethod
     def isUserInput():
         return not ChatBot.userinputQueue.empty()
 
+    @staticmethod
     def popUserInput():
-        return ChatBot.userinputQueue.get()
+        try:
+            return ChatBot.userinputQueue.get_nowait()
+        except Empty:
+            return ""
 
-    def close_callback(route, websockets):
-        # if not websockets:
-        #     print('Bye!')
-        exit()
-
+    @staticmethod
     @eel.expose
     def getUserInput(msg):
-        ChatBot.userinputQueue.put(msg)
-        print(msg)
-    
-    def close():
-        ChatBot.started = False
-    
+        if isinstance(msg, str) and msg.strip():
+            ChatBot.userinputQueue.put(msg.strip())
+
+    @staticmethod
     def addUserMsg(msg):
         eel.addUserMsg(msg)
-    
+
+    @staticmethod
     def addAppMsg(msg):
+        # Proton also sends formatted directory listings through this method.
         eel.addAppMsg(msg)
 
+    @staticmethod
+    def close():
+        ChatBot.started = False
+
+    @staticmethod
+    def close_callback(route, websockets):
+        if not websockets:
+            ChatBot.close()
+
+    @staticmethod
     def start():
-        path = os.path.dirname(os.path.abspath(__file__))
-        eel.init(path + r'\web', allowed_extensions=['.js', '.html'])
+        web_folder = Path(__file__).resolve().parent / "web"
+        index_file = web_folder / "index.html"
+
+        if not index_file.is_file():
+            print(f"Cannot start Proton. Missing chat page: {index_file}")
+            return
+
         try:
-            eel.start('index.html', mode='chrome',
-                                    host='localhost',
-                                    port=27005,
-                                    block=False,
-                                    size=(350, 480),
-                                    position=(10,100),
-                                    disable_cache=True,
-                                    close_callback=ChatBot.close_callback)
+            eel.init(str(web_folder), allowed_extensions=[".js", ".html"])
+            eel.start(
+                "index.html",
+                mode="chrome",
+                host="localhost",
+                port=27005,
+                block=False,
+                size=(420, 600),
+                position=(10, 100),
+                disable_cache=True,
+                close_callback=ChatBot.close_callback,
+            )
+
             ChatBot.started = True
             while ChatBot.started:
-                try:
-                    eel.sleep(10.0)
-                except:
-                    #main thread exited
-                    break
-        
-        except:
-            pass
+                eel.sleep(0.1)
+
+        except Exception as error:
+            print(f"Proton chat window error: {error}")
+        finally:
+            ChatBot.started = False
