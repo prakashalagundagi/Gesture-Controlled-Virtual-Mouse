@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proton — Gesture Control</title>
+  <link rel="stylesheet" href="css/jquery.convform.css">
+  <script src="/eel.js"></script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <header><div><p class="eyebrow">HANDS-FREE WORKSPACE</p><h1>Proton<span> / Gesture Control</span></h1></div><button id="theme" aria-label="Toggle colour theme">Light / Dark</button></header>
+  <main>
+    <section class="panel hero">
+      <div><p class="eyebrow">YOUR CONTROL CENTRE</p><h2>A little movement.<br>A lot of control.</h2><p>Move, click and scroll with your hands.</p></div>
+      <div class="toolbar"><button id="start" class="primary">Start camera</button><button id="pause" disabled>Pause</button><button id="stop" class="danger" disabled>Stop</button></div>
+      <p class="hint">The live camera opens in a separate window. Focus that window for Space to pause or Escape to stop. Move the physical mouse to a screen corner for emergency stop.</p>
+    </section>
+    <section class="metrics" aria-live="polite"><div class="panel"><small>CONTROLLER</small><strong id="state">Connecting…</strong></div><div class="panel"><small>HAND TRACKING</small><strong id="tracking">Waiting</strong></div><div class="panel"><small>CURRENT GESTURE</small><strong id="gesture">Idle</strong></div></section>
+    <p id="notice" role="status"></p><p id="error" role="alert"></p>
+    <div class="columns">
+      <section class="panel"><h3>Make it feel right</h3>
+        <form id="settings">
+          <label>Cursor sensitivity <output id="sensitivityValue"></output><input id="sensitivity" type="range" min="0.5" max="2.5" step="0.1" value="1.2"></label>
+          <label>Smoothing time <output id="smoothingValue"></output><input id="smoothing" type="range" min="0.02" max="0.4" step="0.01" value="0.12"></label>
+          <label>Click cooldown <output id="cooldownValue"></output><input id="cooldown" type="range" min="0.2" max="1.5" step="0.05" value="0.4"></label>
+          <div class="fields"><label>Dominant hand<select id="hand"><option>Right</option><option>Left</option></select></label><label>Camera<input id="camera" type="number" min="0" max="10" step="1" value="0" required></label></div>
+          <button class="primary" type="submit">Apply settings</button>
+          <p class="hint">Higher smoothing feels steadier but slower. Settings last for this session. Restart the camera after changing its number.</p>
+        </form>
+      </section>
+      <section class="panel chat"><div class="section-title"><h3>Ask Proton</h3><button id="voice" aria-pressed="false">Enable voice</button></div>
+        <p class="hint">Voice uses your microphone and Google speech recognition. Say “Proton” before a voice command.</p>
+        <div id="messages" role="log" aria-label="Proton conversation"></div>
+        <form id="chatForm"><input id="userInput" aria-label="Message to Proton" placeholder="Try: launch gesture recognition" maxlength="1000" autocomplete="off"><button id="userInputButton" type="submit" class="primary">Send</button></form>
+      </section>
+    </div>
+    <section class="panel"><h3>Your gesture guide</h3><div class="guide">
+      <p><b>V sign</b><span>Move cursor; arm the next click</span></p><p><b>Middle finger only</b><span>Left click after V sign</span></p><p><b>Index finger only</b><span>Right click after V sign</span></p><p><b>Index + middle together</b><span>Double click after V sign</span></p><p><b>Fist</b><span>Drag; open hand to release</span></p><p><b>Open hand</b><span>Idle / release</span></p><p><b>Other-hand pinch</b><span>Move up/down to scroll; sideways uses Shift-scroll</span></p><p><b>Dominant-hand pinch</b><span>Move sideways for brightness; up/down for volume</span></p>
+    </div><p class="hint">For pinches, touch thumb to index and keep another finger extended. Hold gestures briefly. Hardware support for brightness and horizontal scrolling varies.</p></section>
+  </main><footer>Based on Gesture-Controlled-Virtual-Mouse by Viral Doshi and contributors · GPL-3.0</footer>
+</body>
+</html>
