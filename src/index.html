@@ -1,5 +1,1333 @@
 <!DOCTYPE html>
 <html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="description"
+          content="Proton — Intelligent gesture control and voice assistant.">
+
+    <title>Proton | Intelligent Gesture Workspace</title>
+
+    <link rel="stylesheet" href="css/jquery.convform.css">
+
+    <script src="/eel.js"></script>
+    <script src="js/main.js" defer></script>
+
+    <style>
+
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --background: #f5f7fb;
+            --surface: #ffffff;
+            --text: #172033;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --shadow: 0 8px 30px #00000006;
+        }
+
+        body.dark,
+        body.dark-mode,
+        html[data-theme="dark"],
+        body[data-theme="dark"] {
+            --background: #0b1120;
+            --surface: #151e30;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --border: #293548;
+            --shadow: 0 8px 30px #00000020;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            background: var(--background);
+            color: var(--text);
+            font-family: Inter, "Segoe UI", sans-serif;
+            transition: background .3s, color .3s;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible {
+            outline: 3px solid #818cf8;
+            outline-offset: 3px;
+        }
+
+        /* HEADER */
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 5%;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 48px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            border-radius: 15px;
+            background: linear-gradient(
+                135deg,
+                var(--primary),
+                var(--secondary)
+            );
+            color: white;
+            font-size: 25px;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: -1px;
+        }
+
+        .brand p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .version {
+            font-size: 11px;
+            padding: 7px 12px;
+            background: #6366f115;
+            color: var(--primary);
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        #theme {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 15px;
+            border-radius: 10px;
+        }
+
+        /* MAIN WORKSPACE */
+
+        main {
+            width: min(1400px, 94%);
+            margin: 30px auto;
+        }
+
+        .eyebrow {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin: 0 0 12px;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 26px;
+            box-shadow: var(--shadow);
+        }
+
+        .panel h3 {
+            margin: 0 0 20px;
+            font-size: 19px;
+        }
+
+        /* HERO SECTION */
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(
+                125deg,
+                #312e81,
+                #6366f1,
+                #9333ea
+            );
+            color: white;
+            padding: 42px;
+            border: none;
+        }
+
+        .hero::after {
+            content: "";
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            right: -70px;
+            top: -100px;
+            border: 50px solid #ffffff12;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .hero .eyebrow {
+            color: #c7d2fe;
+        }
+
+        .hero h2 {
+            font-size: clamp(30px, 5vw, 52px);
+            letter-spacing: -2px;
+            line-height: 1.15;
+            margin: 15px 0;
+        }
+
+        .hero-description {
+            max-width: 600px;
+            color: #e0e7ff;
+            line-height: 1.7;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 26px 0 18px;
+        }
+
+        button.primary {
+            border: none;
+            background: var(--primary);
+            color: white;
+            padding: 13px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        button.primary:hover:not(:disabled) {
+            background: #4f46e5;
+            transform: translateY(-2px);
+        }
+
+        .hero button {
+            padding: 13px 22px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .hero #start {
+            background: white;
+            color: #4338ca;
+            border: none;
+        }
+
+        .hero #pause {
+            background: #ffffff18;
+            color: white;
+            border: 1px solid #ffffff40;
+        }
+
+        .hero #stop {
+            background: #dc2626;
+            color: white;
+            border: none;
+        }
+
+        .hero .hint {
+            color: #e0e7ff;
+            max-width: 800px;
+        }
+
+        /* LIVE STATUS */
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 30px 0 15px;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        .section-heading span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .metric {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .metric-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 15px;
+            background: #6366f115;
+            display: grid;
+            place-items: center;
+            font-size: 25px;
+            flex-shrink: 0;
+        }
+
+        .metric small {
+            display: block;
+            font-size: 10px;
+            letter-spacing: 1px;
+            color: var(--muted);
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .metric strong {
+            display: block;
+            font-size: 20px;
+            overflow-wrap: anywhere;
+        }
+
+        /* NOTIFICATIONS */
+
+        #notice,
+        #error {
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 13px;
+        }
+
+        #notice {
+            background: #22c55e15;
+            color: #16a34a;
+        }
+
+        #error {
+            background: #ef444415;
+            color: #ef4444;
+        }
+
+        #notice:empty,
+        #error:empty {
+            display: none;
+        }
+
+        /* SETTINGS AND CHAT */
+
+        .columns {
+            display: grid;
+            grid-template-columns: 1fr 1.15fr;
+            gap: 22px;
+            margin-top: 25px;
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .section-title h3 {
+            margin: 0;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        #settings label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 22px 0;
+        }
+
+        #settings output {
+            float: right;
+            color: var(--primary);
+            background: #6366f115;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            display: block;
+            margin: 18px 0 8px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        select,
+        input[type="number"],
+        #userInput {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: var(--background);
+            color: var(--text);
+            padding: 13px;
+            outline: none;
+        }
+
+        .fields select,
+        .fields input {
+            display: block;
+            margin-top: 10px;
+        }
+
+        #settings button {
+            width: 100%;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.8;
+        }
+
+        /* PROTON ASSISTANT */
+
+        .assistant-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .assistant-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(
+                135deg,
+                #6366f1,
+                #9333ea
+            );
+            color: white;
+            font-size: 23px;
+        }
+
+        #voice {
+            background: #6366f115;
+            color: var(--primary);
+            border: 1px solid #6366f130;
+            padding: 10px 13px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        #voice[aria-pressed="true"] {
+            color: #16a34a;
+            background: #22c55e15;
+            border-color: #22c55e30;
+        }
+
+        #messages {
+            height: 290px;
+            overflow-y: auto;
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--background);
+            margin: 18px 0;
+            overflow-wrap: anywhere;
+        }
+
+        #messages:empty::before {
+            content: "Hello! I'm Proton. How can I help you today?";
+            display: block;
+            background: var(--surface);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        #chatForm {
+            display: flex;
+            gap: 10px;
+        }
+
+        #userInput {
+            flex: 1;
+            min-width: 0;
+        }
+
+        #userInputButton {
+            flex-shrink: 0;
+        }
+
+        .quick-commands {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .quick-command {
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: var(--surface);
+            color: var(--muted);
+            padding: 8px 12px;
+            font-size: 11px;
+        }
+
+        .quick-command:hover {
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        /* GESTURE GUIDE */
+
+        .guide {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .gesture-card {
+            border: 1px solid var(--border);
+            background: var(--background);
+            padding: 20px;
+            border-radius: 15px;
+            transition: .2s;
+        }
+
+        .gesture-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--primary);
+        }
+
+        .gesture-symbol {
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        .gesture-card b {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .gesture-card span {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        /* SAFETY SECTION */
+
+        .safety {
+            margin-top: 24px;
+            padding: 20px;
+            border: 1px solid #f59e0b40;
+            background: #f59e0b0d;
+            border-radius: 15px;
+        }
+
+        .safety h4 {
+            margin: 0 0 10px;
+            color: #d97706;
+        }
+
+        .shortcuts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        kbd {
+            display: inline-block;
+            padding: 5px 9px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 12px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 35px 20px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.9;
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 1000px) {
+
+            .guide {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .columns {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media (max-width: 650px) {
+
+            header {
+                padding: 15px;
+            }
+
+            .brand h1 {
+                font-size: 20px;
+            }
+
+            .brand p,
+            .version {
+                display: none;
+            }
+
+            .hero {
+                padding: 25px;
+            }
+
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .guide {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            .gesture-card {
+                padding: 15px;
+            }
+
+            .section-title {
+                flex-wrap: wrap;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header>
+
+        <div class="brand">
+
+            <div class="brand-icon">✦</div>
+
+            <div>
+
+                <h1>Proton</h1>
+
+                <p>Intelligent Gesture Workspace</p>
+
+            </div>
+
+        </div>
+
+        <div class="header-actions">
+
+            <span class="version">GESTURE CONTROL</span>
+
+            <button id="theme"
+                    type="button"
+                    aria-label="Toggle colour theme">
+
+                ◐ Light / Dark
+
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <main>
+
+        <!-- HERO -->
+
+        <section class="panel hero">
+
+            <p class="eyebrow">
+
+                NEXT-GENERATION HUMAN–COMPUTER INTERACTION
+
+            </p>
+
+            <h2>
+
+                Your hands.<br>
+                Your control.
+
+            </h2>
+
+            <p class="hero-description">
+
+                Experience intelligent, touch-free computing
+                with real-time gesture recognition and
+                Proton's integrated voice assistant.
+
+            </p>
+
+            <div class="toolbar">
+
+                <button id="start"
+                        type="button"
+                        class="primary">
+
+                    ▶ Start Camera
+
+                </button>
+
+                <button id="pause"
+                        type="button"
+                        disabled>
+
+                    Pause
+
+                </button>
+
+                <button id="stop"
+                        type="button"
+                        class="danger"
+                        disabled>
+
+                    ■ Stop
+
+                </button>
+
+            </div>
+
+            <p class="hint">
+
+                The live camera opens in a separate window.
+                Focus that window to use keyboard shortcuts.
+                Move the physical mouse to a screen corner
+                for emergency stop.
+
+            </p>
+
+        </section>
+
+
+        <!-- LIVE CONTROLLER STATUS -->
+
+        <div class="section-heading">
+
+            <h2>Controller Overview</h2>
+
+            <span>Live system status</span>
+
+        </div>
+
+        <section class="metrics" aria-live="polite">
+
+            <div class="panel metric">
+
+                <div class="metric-icon">⚡</div>
+
+                <div>
+
+                    <small>CONTROLLER STATUS</small>
+
+                    <strong id="state">Connecting…</strong>
+
+                </div>
+
+            </div>
+
+            <div class="panel metric">
+
+                <div class="metric-icon">🖐️</div>
+
+                <div>
+
+                    <small>HAND TRACKING</small>
+
+                    <strong id="tracking">Waiting</strong>
+
+                </div>
+
+            </div>
+
+            <div class="panel metric">
+
+                <div class="metric-icon">◎</div>
+
+                <div>
+
+                    <small>CURRENT GESTURE</small>
+
+                    <strong id="gesture">Idle</strong>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <p id="notice" role="status"></p>
+
+        <p id="error" role="alert"></p>
+
+
+        <!-- SETTINGS AND ASSISTANT -->
+
+        <div class="columns">
+
+            <!-- SETTINGS -->
+
+            <section class="panel">
+
+                <div class="section-title">
+
+                    <h3>⚙️ Controller Settings</h3>
+
+                </div>
+
+                <p class="subtitle">
+
+                    Personalize gesture recognition and
+                    cursor movement for a comfortable experience.
+
+                </p>
+
+                <form id="settings">
+
+                    <label>
+
+                        Cursor Sensitivity
+
+                        <output id="sensitivityValue"></output>
+
+                        <input id="sensitivity"
+                               type="range"
+                               min="0.5"
+                               max="2.5"
+                               step="0.1"
+                               value="1.2">
+
+                    </label>
+
+                    <label>
+
+                        Movement Smoothing
+
+                        <output id="smoothingValue"></output>
+
+                        <input id="smoothing"
+                               type="range"
+                               min="0.02"
+                               max="0.4"
+                               step="0.01"
+                               value="0.12">
+
+                    </label>
+
+                    <label>
+
+                        Click Cooldown
+
+                        <output id="cooldownValue"></output>
+
+                        <input id="cooldown"
+                               type="range"
+                               min="0.2"
+                               max="1.5"
+                               step="0.05"
+                               value="0.4">
+
+                    </label>
+
+                    <div class="fields">
+
+                        <label>
+
+                            Dominant Hand
+
+                            <select id="hand">
+
+                                <option>Right</option>
+
+                                <option>Left</option>
+
+                            </select>
+
+                        </label>
+
+                        <label>
+
+                            Camera Device
+
+                            <input id="camera"
+                                   type="number"
+                                   min="0"
+                                   max="10"
+                                   step="1"
+                                   value="0"
+                                   required>
+
+                        </label>
+
+                    </div>
+
+                    <button class="primary"
+                            type="submit">
+
+                        Apply Settings
+
+                    </button>
+
+                    <p class="hint">
+
+                        Higher smoothing provides steadier
+                        but slower movement. Settings remain
+                        active for the current session.
+                        Restart the camera after changing
+                        its device number.
+
+                    </p>
+
+                </form>
+
+            </section>
+
+
+            <!-- PROTON CHAT -->
+
+            <section class="panel chat">
+
+                <div class="section-title">
+
+                    <div class="assistant-brand">
+
+                        <div class="assistant-avatar">✦</div>
+
+                        <div>
+
+                            <h3>Proton Assistant</h3>
+
+                            <small class="subtitle">
+
+                                Your intelligent workspace companion
+
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <button id="voice"
+                            type="button"
+                            aria-pressed="false">
+
+                        🎙 Enable Voice
+
+                    </button>
+
+                </div>
+
+                <p class="hint">
+
+                    Voice commands use your microphone and
+                    Google speech recognition.
+                    Say “Proton” before a voice command.
+
+                </p>
+
+                <div id="messages"
+                     role="log"
+                     aria-label="Proton conversation">
+
+                </div>
+
+                <form id="chatForm">
+
+                    <input id="userInput"
+                           aria-label="Message to Proton"
+                           placeholder="Ask Proton something..."
+                           maxlength="1000"
+                           autocomplete="off">
+
+                    <button id="userInputButton"
+                            type="submit"
+                            class="primary">
+
+                        Send ➜
+
+                    </button>
+
+                </form>
+
+                <div class="quick-commands">
+
+                    <button class="quick-command"
+                            type="button"
+                            data-command="launch gesture recognition">
+
+                        Start Gestures
+
+                    </button>
+
+                    <button class="quick-command"
+                            type="button"
+                            data-command="what is the time">
+
+                        Current Time
+
+                    </button>
+
+                    <button class="quick-command"
+                            type="button"
+                            data-command="list files">
+
+                        List Files
+
+                    </button>
+
+                    <button class="quick-command"
+                            type="button"
+                            data-command="stop gesture recognition">
+
+                        Stop Gestures
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </div>
+
+
+        <!-- GESTURE GUIDE -->
+
+        <section class="panel">
+
+            <h3>🖐️ Gesture Reference Guide</h3>
+
+            <p class="subtitle">
+
+                Learn the supported gestures for
+                navigating your computer naturally.
+
+            </p>
+
+            <div class="guide">
+
+                <div class="gesture-card">
+
+                    <div class="gesture-symbol">✌️</div>
+
+                    <b>Cursor Movement</b>
+
+                    <span>
+
+                        V sign — move the cursor
+                        and arm the next click.
+
+                    </span>
+
+                </div>
+
+                <div class="gesture-card">
+
+                    <div class="gesture-symbol">🖱️</div>
+
+                    <b>Left Click</b>
+
+                    <span>
+
+                        Middle finger only,
+                        after performing the V sign.
+
+                    </span>
+
+                </div>
+
+                <div class="gesture-card">
+
+                    <div class="gesture-symbol">☝️</div>
+
+                    <b>Right Click</b>
+
+                    <span>
+
+                        Index finger only,
+                        after performing the V sign.
+
+                    </span>
+
+                </div>
+
+                <div class="gesture-card">
+
+                    <div class="gesture-symbol">👆</div>
+
+                    <b>Double Click</b>
+
+                    <span>
+
+                        Index and middle fingers together,
+                        after performing the V sign.
+
+                    </span>
+
+                </div>
+
+                <div class="gesture-card">
+
+                    <div class="gesture-symbol">✊</div>
+
+                    <b>Drag and Drop</b>
+
+                    <span>
+
+                        Close your hand into a fist to drag.
+                        Open your hand to release.
+
+                    </span>
+
+                </div>
+
+                <div class="gesture-card">
+
+                    <div class="gesture-symbol">✋</div>
+
+                    <b>Neutral Gesture</b>
+
+                    <span>
+
+                        Open your hand to stop
+                        the current gesture or release.
+
+                    </span>
+
+                </div>
+
+                <div class="gesture-card">
+
+                    <div class="gesture-symbol">🤏</div>
+
+                    <b>Smart Scrolling</b>
+
+                    <span>
+
+                        Other-hand pinch controls vertical
+                        scrolling and sideways Shift-scroll.
+
+                    </span>
+
+                </div>
+
+                <div class="gesture-card">
+
+                    <div class="gesture-symbol">🎚️</div>
+
+                    <b>System Controls</b>
+
+                    <span>
+
+                        Dominant-hand pinch controls
+                        volume and screen brightness.
+
+                    </span>
+
+                </div>
+
+            </div>
+
+            <p class="hint">
+
+                For pinch gestures, touch your thumb to
+                your index finger while keeping another
+                finger extended. Hold gestures briefly.
+                Brightness and horizontal scrolling support
+                may vary by hardware.
+
+            </p>
+
+        </section>
+
+
+        <!-- SAFETY CONTROLS -->
+
+        <section class="safety">
+
+            <h4>⚠ Safety & Emergency Controls</h4>
+
+            <div class="shortcuts">
+
+                <span>
+
+                    <kbd>Space</kbd> Pause / Resume
+
+                </span>
+
+                <span>
+
+                    <kbd>Esc</kbd> Stop Controller
+
+                </span>
+
+                <span>
+
+                    🖱 Move physical mouse to a screen corner
+                    for emergency stop.
+
+                </span>
+
+            </div>
+
+            <p class="hint">
+
+                Keyboard shortcuts require the camera
+                window to be focused.
+
+            </p>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <strong>Proton — Intelligent Gesture Control</strong>
+
+        <br>
+
+        Computer Vision · Voice Recognition · Desktop Automation
+
+        <br>
+
+        Based on
+
+        <a href="https://github.com/Viral-Doshi/Gesture-Controlled-Virtual-Mouse"
+           target="_blank"
+           rel="noopener noreferrer">
+
+            Gesture-Controlled-Virtual-Mouse
+
+        </a>
+
+        by Viral Doshi and contributors · GPL-3.0
+
+    </footer>
+
+
+    <!-- QUICK COMMAND SUPPORT -->
+
+    <script>
+
+        document.querySelectorAll(".quick-command")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    const input =
+                        document.getElementById("userInput");
+
+                    input.value = button.dataset.command;
+
+                    input.focus();
+
+                    input.dispatchEvent(
+                        new Event("input", {
+                            bubbles: true
+                        })
+                    );
+
+                });
+
+            });
+
+    </script>
+
+</body>
+
+</html><!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
